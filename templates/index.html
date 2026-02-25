@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MusicRem - Halal Vocal Isolation</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="background-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <main class="container">
+        <header>
+            <h1 class="glitch-text">MusicRem</h1>
+            <p class="subtitle">Pure Vocals. No Music. 100% Halal.</p>
+        </header>
+
+        <section class="upload-section glass">
+            <div id="drop-zone" class="drop-zone">
+                <div class="drop-zone-content">
+                    <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+                    </svg>
+                    <span>Drag & Drop Video or <span class="highlight">Browse</span></span>
+                </div>
+                <input type="file" id="video-input" accept="video/*" hidden>
+            </div>
+
+            <div id="file-info" class="file-info hidden">
+                <span id="filename-display"></span>
+            </div>
+        </section>
+
+        <section id="processing-section" class="processing-section glass hidden">
+            <h3>Processing Your Video</h3>
+            <p id="status-text">Uploading and preparing AI model...</p>
+            <div class="progress-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+            <div id="loader" class="loader"></div>
+        </section>
+
+        <section id="result-section" class="result-section glass hidden">
+            <div class="success-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+            </div>
+            <h3>Isolation Complete!</h3>
+            <p>Your vocals are ready. No background music detected.</p>
+            <a id="download-link" href="#" class="btn-success" download>Download Vocal Video</a>
+            <button id="reset-btn" class="btn-outline">Process Another</button>
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>
