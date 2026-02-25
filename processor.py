@@ -56,24 +56,36 @@ class MusicRemover:
                 
         return vocals_path
 
-    def process_video(self, video_path, progress_callback=None):
-        """Main pipeline to process video."""
-        video_path = Path(video_path)
-        if not video_path.exists():
-            raise FileNotFoundError(f"Video file not found: {video_path}")
+    def process_video(self, input_path, progress_callback=None):
+        """Main pipeline to process video or audio."""
+        input_path = Path(input_path)
+        if not input_path.exists():
+            raise FileNotFoundError(f"File not found: {input_path}")
 
-        print(f"Processing: {video_path.name}")
+        print(f"Processing: {input_path.name}")
         
-        # Get video duration for estimation
-        with VideoFileClip(str(video_path)) as video:
-            duration = video.duration
-            print(f"Video duration: {duration} seconds")
+        is_audio = input_path.suffix.lower() == '.mp3'
+        
+        # Get duration for estimation
+        if is_audio:
+            with AudioFileClip(str(input_path)) as audio:
+                duration = audio.duration
+        else:
+            with VideoFileClip(str(input_path)) as video:
+                duration = video.duration
+        
+        print(f"File duration: {duration} seconds")
 
-        if progress_callback:
-            progress_callback(5, duration, "Extracting audio from video...")
-
-        # 1. Extract audio
-        audio_path = self.extract_audio(video_path)
+        if is_audio:
+            # 1. Skip extraction for audio files
+            audio_path = input_path
+            if progress_callback:
+                progress_callback(10, duration, "Preparing audio for isolation...")
+        else:
+            # 1. Extract audio from video
+            if progress_callback:
+                progress_callback(5, duration, "Extracting audio from video...")
+            audio_path = self.extract_audio(input_path)
         
         if progress_callback:
             progress_callback(15, duration, "Isolating vocals (this takes a while)...")
@@ -84,20 +96,28 @@ class MusicRemover:
         if not vocals_path or not vocals_path.exists():
             raise RuntimeError("Failed to extract vocals stem.")
 
-        if progress_callback:
-            progress_callback(85, duration, "Re-assembling video with isolated vocals...")
-
-        # 3. Re-assemble video
-        print("Re-assembling video with isolated vocals...")
-        with VideoFileClip(str(video_path)) as video:
+        if is_audio:
+            # 3. Finalize audio
+            if progress_callback:
+                progress_callback(90, duration, "Finalizing audio file...")
+            
+            output_path = self.output_dir / f"vocals_only_{input_path.name}"
+            # Copy or move the vocals.wav to final mp3 output
+            # We use moviepy to convert to mp3 for compatibility
             with AudioFileClip(str(vocals_path)) as vocal_audio:
-                # Set the audio of the video to the isolated vocals
-                final_video = video.with_audio(vocal_audio)
-                
-                output_path = self.output_dir / f"vocals_only_{video_path.name}"
-                final_video.write_videofile(str(output_path), codec="libx264", audio_codec="aac", logger=None)
-                
-                final_video.close()
+                vocal_audio.write_audiofile(str(output_path), codec='libmp3lame', logger=None)
+        else:
+            # 3. Re-assemble video
+            if progress_callback:
+                progress_callback(85, duration, "Re-assembling video with isolated vocals...")
+            
+            print("Re-assembling video with isolated vocals...")
+            with VideoFileClip(str(input_path)) as video:
+                with AudioFileClip(str(vocals_path)) as vocal_audio:
+                    final_video = video.with_audio(vocal_audio)
+                    output_path = self.output_dir / f"vocals_only_{input_path.name}"
+                    final_video.write_videofile(str(output_path), codec="libx264", audio_codec="aac", logger=None)
+                    final_video.close()
         
         if progress_callback:
             progress_callback(100, duration, "Finalizing...")

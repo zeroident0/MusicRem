@@ -117,14 +117,25 @@ document.addEventListener('DOMContentLoaded', () => {
     function handleFileSelect(file) {
         console.log("File selected:", file.name, "Type:", file.type);
 
-        // Robust check: accept if it starts with video/ OR has a common video extension
-        const videoExtensions = ['.mp4', '.mkv', '.mov', '.avi', '.webm', '.flv'];
-        const isVideoExt = videoExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
+        // Robust check: accept if it starts with video/audio OR has common extensions
+        const allowedExtensions = ['.mp4', '.mkv', '.mov', '.avi', '.webm', '.flv', '.mp3'];
+        const isAllowedExt = allowedExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
+        const isAudio = file.type.startsWith('audio/') || file.name.toLowerCase().endsWith('.mp3');
 
-        if (!file.type.startsWith('video/') && !isVideoExt) {
-            alert('Please select a valid video file.');
+        if (!file.type.startsWith('video/') && !file.type.startsWith('audio/') && !isAllowedExt) {
+            alert('Please select a valid video or MP3 file.');
             return;
         }
+
+        // Update UI text based on file type
+        const typeLabel = isAudio ? 'MP3' : 'Video';
+        document.querySelector('#processing-section h3').textContent = `Processing Your ${typeLabel}`;
+        document.querySelector('#result-section h3').textContent = `Isolation Complete!`;
+        downloadLink.textContent = `Download Vocal ${typeLabel}`;
+
+        // Label the preview
+        document.querySelector('.vocal-container .video-label').textContent = `Isolated Vocals (${typeLabel})`;
+        document.querySelector('.original-container .video-label').textContent = `Original (${typeLabel})`;
 
         // Create URL for original video preview
         if (originalVideoUrl) URL.revokeObjectURL(originalVideoUrl);
@@ -146,7 +157,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const formData = new FormData();
         formData.append('video', file);
 
-        statusText.textContent = "Uploading video...";
+        const isAudio = file.name.toLowerCase().endsWith('.mp3');
+        statusText.textContent = `Uploading ${isAudio ? 'audio' : 'video'}...`;
         targetProgress = 15;
         displayProgress = 0;
         updateProgressBar();
