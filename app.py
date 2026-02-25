@@ -27,10 +27,24 @@ def allowed_file(filename):
 
 def background_processing(task_id, input_path):
     try:
+        import time
+        start_time = time.time()
         tasks[task_id]['status'] = 'processing'
+        tasks[task_id]['progress'] = 0
+        tasks[task_id]['start_time'] = start_time
+        
+        def progress_callback(progress, duration, status_msg=None):
+            tasks[task_id]['progress'] = progress
+            if status_msg:
+                tasks[task_id]['current_phase'] = status_msg
+            # Heuristic: Processing takes roughly 4x duration on CPU
+            estimated_total = duration * 4
+            tasks[task_id]['estimated_completion'] = start_time + estimated_total
+
         remover = MusicRemover(output_dir=OUTPUT_FOLDER, temp_dir=f'temp_{task_id}')
-        output_path = remover.process_video(input_path)
+        output_path = remover.process_video(input_path, progress_callback=progress_callback)
         tasks[task_id]['status'] = 'completed'
+        tasks[task_id]['progress'] = 100
         tasks[task_id]['output_file'] = os.path.basename(output_path)
     except Exception as e:
         tasks[task_id]['status'] = 'failed'

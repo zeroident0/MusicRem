@@ -10,6 +10,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const resultSection = document.getElementById('result-section');
     const downloadLink = document.getElementById('download-link');
     const resetBtn = document.getElementById('reset-btn');
+    const etaContainer = document.getElementById('eta-container');
+    const etaText = document.getElementById('eta-text');
 
     // Comparison Elements
     const previewGrid = document.getElementById('preview-grid');
@@ -21,19 +23,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let currentTaskId = null;
     let progressInterval = null;
-    let statusCycleInterval = null;
     let targetProgress = 0;
     let displayProgress = 0;
     let originalVideoUrl = null;
-
-    const statusMessages = [
-        "Analyzing audio frequencies...",
-        "Identifying vocal patterns...",
-        "De-mixing background tracks...",
-        "Polishing vocal clarity...",
-        "Finalizing Halal conversion...",
-        "Almost there, stay tuned..."
-    ];
+    let targetCompletion = null;
+    let countdownInterval = null;
 
     function updateProgressBar() {
         if (displayProgress < targetProgress) {
@@ -53,19 +47,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 400); // Match CSS transition
     }
 
-    function startStatusCycling() {
-        let index = 0;
-        statusCycleInterval = setInterval(() => {
-            statusText.style.opacity = 0;
-            setTimeout(() => {
-                statusText.textContent = statusMessages[index];
-                statusText.style.opacity = 1;
-                index = (index + 1) % statusMessages.length;
-            }, 300);
-        }, 4000);
-    }
-
-    // Mode Switching
     // Mode Switching
     function setPreviewMode(mode) {
         if (mode === 'compare') {
@@ -165,7 +146,6 @@ document.addEventListener('DOMContentLoaded', () => {
         targetProgress = 15;
         displayProgress = 0;
         updateProgressBar();
-        startStatusCycling();
 
         try {
             console.log("Starting upload...");
@@ -199,25 +179,76 @@ document.addEventListener('DOMContentLoaded', () => {
                 const data = await response.json();
 
                 if (data.status === 'processing') {
-                    // Slowly increment target progress to feel "moving"
-                    if (targetProgress < 90) targetProgress += 2;
+                    // Use real progress from backend
+                    if (data.progress !== undefined) {
+                        targetProgress = data.progress;
+                    }
+
+                    // Display real-time status from backend
+                    if (data.current_phase) {
+                        statusText.textContent = data.current_phase;
+                    }
+
+                    // Sync completion timestamp from backend
+                    if (data.estimated_completion !== undefined) {
+                        targetCompletion = data.estimated_completion;
+                        updateETADisplay();
+
+                        // Start local countdown if not already running
+                        if (!countdownInterval) {
+                            startCountdown();
+                        }
+                    }
                 } else if (data.status === 'completed') {
                     clearInterval(progressInterval);
-                    clearInterval(statusCycleInterval);
+                    clearInterval(countdownInterval);
+                    countdownInterval = null;
                     targetProgress = 100;
                     setTimeout(() => showResult(data.output_file), 800);
                 } else if (data.status === 'failed') {
                     clearInterval(progressInterval);
-                    clearInterval(statusCycleInterval);
+                    clearInterval(countdownInterval);
+                    countdownInterval = null;
                     alert('Processing failed: ' + data.error);
                     resetUI();
                 }
             } catch (err) {
                 clearInterval(progressInterval);
-                clearInterval(statusCycleInterval);
+                countdownInterval = null;
                 console.error('Polling error:', err);
             }
         }, 3000);
+    }
+
+    function startCountdown() {
+        if (countdownInterval) clearInterval(countdownInterval);
+        countdownInterval = setInterval(() => {
+            updateETADisplay();
+        }, 1000);
+    }
+
+    function updateETADisplay() {
+        if (!targetCompletion) {
+            etaText.textContent = "Calculating...";
+            return;
+        }
+
+        const now = Date.now() / 1000;
+        const diff = Math.max(0, Math.ceil(targetCompletion - now));
+
+        if (diff <= 0) {
+            etaText.textContent = "Almost done...";
+            return;
+        }
+
+        etaContainer.classList.remove('hidden');
+        if (diff > 60) {
+            const m = Math.floor(diff / 60);
+            const s = diff % 60;
+            etaText.textContent = `${m}m ${s}s`;
+        } else {
+            etaText.textContent = `${diff}s`;
+        }
     }
 
     function showResult(filename) {
@@ -237,7 +268,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function resetUI() {
         clearInterval(progressInterval);
-        clearInterval(statusCycleInterval);
         currentTaskId = null;
 
         // Reset videos
@@ -265,6 +295,11 @@ document.addEventListener('DOMContentLoaded', () => {
         targetProgress = 0;
         displayProgress = 0;
         progressBar.style.width = '0%';
+        targetCompletion = null;
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+        etaContainer.classList.add('hidden');
+        etaText.textContent = "Calculating...";
     }
 
     resetBtn.addEventListener('click', resetUI);

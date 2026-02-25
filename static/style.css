@@ -456,6 +456,40 @@ section.hidden {
     }
 }
 
+.eta-container {
+    margin-top: 1.5rem;
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    animation: fadeIn 0.5s ease;
+}
+
+.eta-label {
+    font-weight: 400;
+    opacity: 0.8;
+}
+
+#eta-text {
+    font-weight: 600;
+    color: var(--primary);
+    font-size: 1.1rem;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 .footer {
     width: 100%;
     color: var(--text-dim);

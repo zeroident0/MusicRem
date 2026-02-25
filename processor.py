@@ -56,7 +56,7 @@ class MusicRemover:
                 
         return vocals_path
 
-    def process_video(self, video_path):
+    def process_video(self, video_path, progress_callback=None):
         """Main pipeline to process video."""
         video_path = Path(video_path)
         if not video_path.exists():
@@ -64,36 +64,55 @@ class MusicRemover:
 
         print(f"Processing: {video_path.name}")
         
+        # Get video duration for estimation
+        with VideoFileClip(str(video_path)) as video:
+            duration = video.duration
+            print(f"Video duration: {duration} seconds")
+
+        if progress_callback:
+            progress_callback(5, duration, "Extracting audio from video...")
+
         # 1. Extract audio
         audio_path = self.extract_audio(video_path)
         
+        if progress_callback:
+            progress_callback(15, duration, "Isolating vocals (this takes a while)...")
+
         # 2. Separate vocals
         vocals_path = self.separate_vocals(audio_path)
         
         if not vocals_path or not vocals_path.exists():
             raise RuntimeError("Failed to extract vocals stem.")
 
+        if progress_callback:
+            progress_callback(85, duration, "Re-assembling video with isolated vocals...")
+
         # 3. Re-assemble video
         print("Re-assembling video with isolated vocals...")
         with VideoFileClip(str(video_path)) as video:
             with AudioFileClip(str(vocals_path)) as vocal_audio:
                 # Set the audio of the video to the isolated vocals
-                # In MoviePy 2.x, set_audio is renamed to with_audio
                 final_video = video.with_audio(vocal_audio)
                 
                 output_path = self.output_dir / f"vocals_only_{video_path.name}"
-                final_video.write_videofile(str(output_path), codec="libx264", audio_codec="aac")
+                final_video.write_videofile(str(output_path), codec="libx264", audio_codec="aac", logger=None)
                 
                 final_video.close()
         
+        if progress_callback:
+            progress_callback(100, duration, "Finalizing...")
+
         print(f"Successfully created: {output_path}")
         return output_path
 
     def cleanup(self):
         """Removes temporary files."""
         if self.temp_dir.exists():
-            shutil.rmtree(self.temp_dir)
-            print("Temporary files cleaned up.")
+            try:
+                shutil.rmtree(self.temp_dir)
+                print("Temporary files cleaned up.")
+            except Exception as e:
+                print(f"Cleanup error (non-fatal): {e}")
 
 if __name__ == "__main__":
     # Test stub
