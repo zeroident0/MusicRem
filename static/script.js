@@ -11,11 +11,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const downloadLink = document.getElementById('download-link');
     const resetBtn = document.getElementById('reset-btn');
 
+    // Comparison Elements
+    const previewGrid = document.getElementById('preview-grid');
+    const videoOriginal = document.getElementById('video-original');
+    const videoVocal = document.getElementById('video-preview');
+    const originalContainer = document.querySelector('.original-container');
+    const soloBtn = document.getElementById('solo-btn');
+    const compareBtn = document.getElementById('compare-btn');
+
     let currentTaskId = null;
     let progressInterval = null;
     let statusCycleInterval = null;
     let targetProgress = 0;
     let displayProgress = 0;
+    let originalVideoUrl = null;
 
     const statusMessages = [
         "Analyzing audio frequencies...",
@@ -56,6 +65,44 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 4000);
     }
 
+    // Mode Switching
+    // Mode Switching
+    function setPreviewMode(mode) {
+        if (mode === 'compare') {
+            soloBtn.classList.remove('active');
+            compareBtn.classList.add('active');
+            previewGrid.classList.remove('solo-mode');
+            previewGrid.classList.add('compare-mode');
+            originalContainer.classList.remove('hidden');
+
+            // Just sync current time once when switching, but don't force play
+            videoOriginal.currentTime = videoVocal.currentTime;
+        } else {
+            compareBtn.classList.remove('active');
+            soloBtn.classList.add('active');
+            previewGrid.classList.remove('compare-mode');
+            previewGrid.classList.add('solo-mode');
+            originalContainer.classList.add('hidden');
+            videoOriginal.pause();
+        }
+    }
+
+    soloBtn.addEventListener('click', () => setPreviewMode('solo'));
+    compareBtn.addEventListener('click', () => setPreviewMode('compare'));
+
+    // Video Synchronization - Removed as requested (controls are now independent)
+    function setupVideoSync() {
+        // Handlers removed to keep videos independent
+        videoVocal.onplay = null;
+        videoVocal.onpause = null;
+        videoVocal.onseeking = null;
+        videoVocal.ontimeupdate = null;
+
+        videoOriginal.onplay = null;
+        videoOriginal.onpause = null;
+        videoOriginal.onseeking = null;
+    }
+
     // Drag & Drop
     dropZone.addEventListener('click', () => videoInput.click());
 
@@ -93,6 +140,12 @@ document.addEventListener('DOMContentLoaded', () => {
             alert('Please select a valid video file.');
             return;
         }
+
+        // Create URL for original video preview
+        if (originalVideoUrl) URL.revokeObjectURL(originalVideoUrl);
+        originalVideoUrl = URL.createObjectURL(file);
+        videoOriginal.src = originalVideoUrl;
+        videoOriginal.load();
 
         filenameDisplay.textContent = file.name;
         startIsolation(file);
@@ -168,14 +221,38 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function showResult(filename) {
+        const videoUrl = `/download/${filename}`;
+
         switchSection(processingSection, resultSection);
-        downloadLink.href = `/download/${filename}`;
+        downloadLink.href = videoUrl;
+
+        // Setup vocal preview
+        videoVocal.src = videoUrl;
+        videoVocal.load();
+
+        // Reset to solo mode by default
+        setPreviewMode('solo');
+        setupVideoSync();
     }
 
     function resetUI() {
         clearInterval(progressInterval);
         clearInterval(statusCycleInterval);
         currentTaskId = null;
+
+        // Reset videos
+        videoVocal.pause();
+        videoVocal.src = "";
+        videoVocal.load();
+
+        videoOriginal.pause();
+        videoOriginal.src = "";
+        videoOriginal.load();
+
+        if (originalVideoUrl) {
+            URL.revokeObjectURL(originalVideoUrl);
+            originalVideoUrl = null;
+        }
 
         resultSection.classList.add('hidden');
         processingSection.classList.add('hidden');

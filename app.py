@@ -54,7 +54,13 @@ def upload_file():
         return jsonify({'error': 'No selected file'}), 400
     
     if file and allowed_file(file.filename):
-        filename = secure_filename(file.filename)
+        original_filename = secure_filename(file.filename)
+        # Truncate long filenames to avoid path length limits
+        name, ext = os.path.splitext(original_filename)
+        if len(name) > 50:
+            name = name[:50]
+        filename = f"{name}{ext}"
+        
         task_id = str(uuid.uuid4())
         input_path = os.path.join(app.config['UPLOAD_FOLDER'], f"{task_id}_{filename}")
         file.save(input_path)
