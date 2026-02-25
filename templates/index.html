@@ -55,6 +55,23 @@
             </div>
             <h3>Isolation Complete!</h3>
             <p>Your vocals are ready. No background music detected.</p>
+
+            <div class="mode-toggle">
+                <span id="solo-btn" class="toggle-btn active" data-mode="solo">Vocal Solo</span>
+                <span id="compare-btn" class="toggle-btn" data-mode="compare">Comparison</span>
+            </div>
+
+            <div id="preview-grid" class="video-preview-grid solo-mode">
+                <div class="video-container original-container hidden">
+                    <span class="video-label">Original</span>
+                    <video id="video-original" class="video-preview" controls></video>
+                </div>
+                <div class="video-container vocal-container">
+                    <span class="video-label">Isolating Vocals</span>
+                    <video id="video-preview" class="video-preview" controls></video>
+                </div>
+            </div>
+
             <a id="download-link" href="#" class="btn-success" download>Download Vocal Video</a>
             <button id="reset-btn" class="btn-outline">Process Another</button>
         </section>
