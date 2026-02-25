@@ -33,9 +33,10 @@ You can upload files directly through the web interface or use Git.
 4. Add a commit message (e.g., "Initial deployment") and click **Commit changes to main**.
 
 ### Option B: Git Upload (For Developers)
-1. **Initialize Git** in your local `MusicRem` folder:
+1. **Initialize Git** and rename branch to `main`:
    ```bash
    git init
+   git branch -M main
    git add .
    git commit -m "Initial commit"
    ```
