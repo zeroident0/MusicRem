@@ -48,6 +48,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Mode Switching
+    const container = document.querySelector('.container');
+
     function setPreviewMode(mode) {
         if (mode === 'compare') {
             soloBtn.classList.remove('active');
@@ -55,6 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
             previewGrid.classList.remove('solo-mode');
             previewGrid.classList.add('compare-mode');
             originalContainer.classList.remove('hidden');
+            container.classList.add('wide');
 
             // Just sync current time once when switching, but don't force play
             videoOriginal.currentTime = videoVocal.currentTime;
@@ -64,6 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
             previewGrid.classList.remove('compare-mode');
             previewGrid.classList.add('solo-mode');
             originalContainer.classList.add('hidden');
+            container.classList.remove('wide');
             videoOriginal.pause();
         }
     }
