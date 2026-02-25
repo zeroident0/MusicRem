@@ -28,6 +28,7 @@ You can upload files directly through the web interface or use Git.
      - `separate_wrapper.py`
      - `requirements.txt`
      - `Dockerfile`
+     - `README.md`
      - `static/` (the entire folder)
      - `templates/` (the entire folder)
 4. Add a commit message (e.g., "Initial deployment") and click **Commit changes to main**.
@@ -47,9 +48,9 @@ You can upload files directly through the web interface or use Git.
    - Paste and run that command in your terminal.
 3. **Push to Hugging Face**:
    ```bash
-   git push -u origin main
+   git push -u origin main --force
    ```
-   *(Note: You might need to provide your Hugging Face username and a **Write Token** as the password. You can generate a token in [Settings -> Access Tokens](https://huggingface.co/settings/tokens)).*
+   *(Note: The `--force` flag is often needed the first time because Hugging Face creates default files like `README.md` that aren't in your local folder yet. This will overwrite them with your code).*
 
 ## 4. Wait for Build
 Hugging Face will automatically detect the `Dockerfile` and start building your application. This may take 5-10 minutes because it needs to install `torch` and `demucs`.
