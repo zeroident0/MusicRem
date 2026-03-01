@@ -115,16 +115,17 @@ def download_url():
 
     def download_and_process(task_id, url, output_template):
         try:
-            # Run yt-dlp to download the video with explicit utf-8 encoding
+            # Run yt-dlp as a module with explicit utf-8 encoding
             import sys
             env = os.environ.copy()
             env["PYTHONIOENCODING"] = "utf-8"
             
             cmd = [
-                'yt-dlp',
+                sys.executable,
+                '-m', 'yt_dlp',
                 '-o', output_template,
                 '--no-playlist',
-                '--restrict-filenames', # This helps avoid many encoding issues in filesystems
+                '--restrict-filenames',
                 '--merge-output-format', 'mp4',
                 '-f', 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
                 url
