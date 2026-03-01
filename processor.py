@@ -34,11 +34,16 @@ class MusicRemover:
         ]
         
         try:
-            # Run demucs and capture output
-            result = subprocess.run(cmd, check=True, capture_output=True, text=True)
+            # Run demucs and capture output with explicit utf-8 encoding
+            import sys
+            env = os.environ.copy()
+            env["PYTHONIOENCODING"] = "utf-8"
+            
+            result = subprocess.run(cmd, check=True, capture_output=True, text=True, encoding='utf-8', env=env)
             print("Demucs output:", result.stdout)
         except subprocess.CalledProcessError as e:
             print("Demucs failed with exit code", e.returncode)
+            # Use e.stdout/stderr which are already decoded if text=True was used
             print("STDOUT:", e.stdout)
             print("STDERR:", e.stderr)
             raise RuntimeError(f"Demucs separation failed: {e.stderr}")

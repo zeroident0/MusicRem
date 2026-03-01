@@ -12,6 +12,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const resetBtn = document.getElementById('reset-btn');
     const etaContainer = document.getElementById('eta-container');
     const etaText = document.getElementById('eta-text');
+    const urlInput = document.getElementById('url-input');
+    const urlBtn = document.getElementById('url-btn');
 
     // Comparison Elements
     const previewGrid = document.getElementById('preview-grid');
@@ -186,6 +188,43 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    urlBtn.addEventListener('click', () => {
+        const url = urlInput.value.trim();
+        if (!url) {
+            alert('Please paste a link first.');
+            return;
+        }
+        startUrlIsolation(url);
+    });
+
+    async function startUrlIsolation(url) {
+        switchSection(uploadSection, processingSection);
+        statusText.textContent = "Requesting download...";
+        targetProgress = 5;
+        displayProgress = 0;
+        updateProgressBar();
+
+        try {
+            const response = await fetch('/download_url', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url })
+            });
+            const data = await response.json();
+
+            if (data.task_id) {
+                currentTaskId = data.task_id;
+                pollStatus();
+            } else {
+                throw new Error(data.error || 'Failed to start download');
+            }
+        } catch (err) {
+            console.error("URL processing error:", err);
+            alert('Error: ' + err.message);
+            resetUI();
+        }
+    }
+
     async function pollStatus() {
         if (!currentTaskId) return;
 
@@ -220,7 +259,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     clearInterval(countdownInterval);
                     countdownInterval = null;
                     targetProgress = 100;
-                    setTimeout(() => showResult(data.output_file), 800);
+                    setTimeout(() => showResult(data.output_file, data.original_file), 800);
                 } else if (data.status === 'failed') {
                     clearInterval(progressInterval);
                     clearInterval(countdownInterval);
@@ -267,11 +306,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function showResult(filename) {
+    function showResult(filename, originalFilename) {
         const videoUrl = `/download/${filename}`;
 
         switchSection(processingSection, resultSection);
         downloadLink.href = videoUrl;
+
+        // If this was a URL download, we need to set the original source
+        if (originalFilename && !originalVideoUrl) {
+            videoOriginal.src = `/uploads/${originalFilename}`;
+            videoOriginal.load();
+        }
 
         // Setup vocal preview
         videoVocal.src = videoUrl;
